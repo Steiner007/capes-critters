@@ -16,6 +16,7 @@ Progress saves on the device. Shop > Settings > Backup gives a code that moves a
 | shop.js | 3D room, furniture, shoppers, pathfinding |
 | extras.js | Music, awards, mystery figures, challengers, two players on one phone, posters |
 | ui.js, main.js | Menus; controls, edit mode, frame loop |
+| fx.js, fx.css | Polish layer: attack orbs, sparks, screen shake, callouts, card tilt and shine, pack reveal rays and confetti |
 | art/*.webp | 256 px cells, 8 across and 4 down. c0 to c3 are creatures in list order, s0 is spells |
 | ppl/*.json | Shopper models as base64 GLB |
 | lib/ | Three.js r128 and its GLTFLoader and SkeletonUtils (MIT), kept here so the game doesn't depend on a CDN |

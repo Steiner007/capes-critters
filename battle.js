@@ -98,10 +98,11 @@ const HOWTO=`<p><b>Win</b> by knocking out creatures for 3 points. Most are wort
 <p><b>Evolve</b> a creature that has been out since an earlier turn. It keeps its damage and gear and shakes off burn, chill and daze.</p>
 <p><b>Types:</b> hitting a weakness does ${WEAK} more. A resistance takes ${RESIST} off.</p>`;
 /* ---- playing events ---- */
+const colOf=el=>{try{return getComputedStyle(el).getPropertyValue('--c').trim()||'#fff'}catch(e){return '#fff'}};
 const uEl=(w,f)=>document.querySelector(`#battle [data-u="${w}${f}"]`);
 function fxClass(e,c,ms){if(!e)return;e.classList.remove(c);void e.offsetWidth;e.classList.add(c);setTimeout(()=>e.classList.remove(c),ms||500)}
 function num(w,f,t,cls){const e=uEl(w,f);if(!e)return;const d=document.createElement('span');d.className='dmgn '+(cls||'');d.textContent=t;e.append(d);setTimeout(()=>d.remove(),900)}
-async function banner(t){const d=document.createElement('div');d.className='banner';d.textContent=t;$('#battle').append(d);await wait(900);d.remove()}
+async function banner(t,cls){const d=document.createElement('div');d.className='banner '+(cls||'');d.innerHTML=`<span>${esc(t)}</span>`;$('#battle').append(d);await wait(900);d.remove()}
 async function showCard(k,label){const d=document.createElement('div');d.className='played';d.innerHTML=cardHTML(k);$('#battle').append(d);BX.note=label;const m=$('#bmsg');if(m)m.textContent=label;await wait(950);d.remove()}
 /* two players, one phone: hide the hands while the phone changes hands */
 function logEvents(ev){const L=BX.log=BX.log||[];for(const e of ev){const n=w=>nameOf(w);
@@ -117,24 +118,26 @@ async function playEvents(){
   const ev=B.ev.splice(0);if(BX.o.hot)logEvents(ev);const who=nameOf,vb=w=>plain(w)?'':'s';
   for(let n=0;n<ev.length;n++){const e=ev[n];if(!B)return;
     switch(e.t){
-      case 'turn':BX.note='';drawBattle();sfx('tap');await banner(plain(e.w)?'Your turn':nameOf(e.w)+"'s turn");break;
+      case 'turn':BX.note='';drawBattle();sfx('tap');await banner(plain(e.w)?'Your turn':nameOf(e.w)+"'s turn",e.w===BX.v?'me':'foe');break;
       case 'lead':drawBattle();break;
-      case 'play':drawBattle();fxClass(uEl(e.w,e.f),'pop');sfx('play');await wait(e.w!==BX.v?450:220);break;
-      case 'evolve':sfx('rare');if(e.w!==BX.v)await showCard(e.k,`${who(e.w)} evolves into ${card(e.k).name}!`);drawBattle();fxClass(uEl(e.w,e.f),'pop');await wait(350);break;
+      case 'play':drawBattle();fxClass(uEl(e.w,e.f),'pop');VFX.burst(uEl(e.w,e.f),colOf(uEl(e.w,e.f)),10);sfx('play');await wait(e.w!==BX.v?450:220);break;
+      case 'evolve':sfx('rare');if(e.w!==BX.v)await showCard(e.k,`${who(e.w)} evolves into ${card(e.k).name}!`);drawBattle();fxClass(uEl(e.w,e.f),'pop');VFX.glow(uEl(e.w,e.f),colOf(uEl(e.w,e.f)));VFX.burst(uEl(e.w,e.f),'#fff6b0',22,1);await wait(650);break;
       case 'spell':case 'quick':sfx('play');await showCard(e.k,`${who(e.w)} play${vb(e.w)} ${card(e.k).name}.`);break;
       case 'declare':{const a=B.p[e.w].field[0]||null;BX.note=`${who(e.w)} attack${vb(e.w)}!`;$('#bmsg').textContent=BX.note;fxClass(uEl(e.w,0),'pop');await wait(300);break}
       case 'block':{const k=B.p[e.w].field[e.f];$('#bmsg').textContent=`${k?card(k.k).name:'A creature'} jumps in to block!`;fxClass(uEl(e.w,e.f),'pop');sfx('block');await wait(600);break}
       case 'fizzle':$('#bmsg').textContent='The Quick spell fizzles out!';await wait(500);break;
-      case 'hit':fxClass(uEl(e.w,0),e.w!==BX.v?'lungeL':'lungeR',400);await wait(180);sfx(e.n?'hit':'block');fxClass(uEl(1-e.w,e.f),'shake',400);num(1-e.w,e.f,e.n?'-'+e.n:'Dodged!');if(e.eff&&e.n)$('#bmsg').textContent='Hits a weakness!';await wait(620);break;
-      case 'hurt':fxClass(uEl(e.w,e.f),'shake',400);num(e.w,e.f,'-'+e.n);await wait(260);break;
-      case 'heal':num(e.w,e.f,'+'+e.n,'h');await wait(240);break;
-      case 'ko':uEl(e.w,e.f)?.classList.add('ko');sfx('bad');$('#bmsg').textContent=`${card(e.k).name} is knocked out! ${nameOf(1-e.w)} get${vb(1-e.w)} ${e.pts} point${e.pts>1?'s':''}.`;await wait(750);break;
+      case 'hit':{const A=uEl(e.w,0),T=uEl(1-e.w,e.f),col=colOf(A),hard=e.n>=60||(e.eff&&e.n);fxClass(A,e.w!==BX.v?'lungeL':'lungeR',400);await wait(90);await VFX.shot(A,T,col);sfx(e.n?'hit':'block');fxClass(T,'shake',400);
+        if(e.n){VFX.flash(T,e.eff?'#fff1a0':'#fff');VFX.burst(T,col,hard?24:12,hard)}num(1-e.w,e.f,e.n?'-'+e.n:'Dodged!',e.eff&&e.n?'eff':e.n>=60?'bigd':'');if(hard)VFX.quake(e.n>=90);
+        if(e.eff&&e.n){$('#bmsg').textContent='Hits a weakness!';VFX.big('Super effective!','eff')}await wait(600);break}
+      case 'hurt':fxClass(uEl(e.w,e.f),'shake',400);VFX.burst(uEl(e.w,e.f),'#ff8a4a',7);num(e.w,e.f,'-'+e.n);await wait(260);break;
+      case 'heal':VFX.burst(uEl(e.w,e.f),'#7dff9a',8);num(e.w,e.f,'+'+e.n,'h');await wait(240);break;
+      case 'ko':{const K=uEl(e.w,e.f);VFX.flash(K,'#fff');VFX.burst(K,colOf(K),30,1);VFX.quake(true);VFX.big(e.pts>1?'Big knockout!':'Knockout!','ko');K?.classList.add('ko');}sfx('bad');$('#bmsg').textContent=`${card(e.k).name} is knocked out! ${nameOf(1-e.w)} get${vb(1-e.w)} ${e.pts} point${e.pts>1?'s':''}.`;await wait(750);break;
       case 'swap':drawBattle();fxClass(uEl(e.w,0),'pop');await wait(250);break;
     }}
   BX.note='';
 }
 function finishBattle(){
-  if(BX.o.hot){sfx('win');const d=document.createElement('div');d.className='result';d.innerHTML=`<h2>${esc(nameOf(B.winner))} wins!</h2><p>${B.p[B.winner].pts} to ${B.p[1-B.winner].pts} in ${B.turn} turns.</p><button class="go" data-act="brematch">Rematch</button><button data-act="bleave">Back to the shop</button>`;$('#battle').append(d);return}
+  if(BX.o.hot){sfx('win');VFX.confetti(90);const d=document.createElement('div');d.className='result';d.innerHTML=`<h2>${esc(nameOf(B.winner))} wins!</h2><p>${B.p[B.winner].pts} to ${B.p[1-B.winner].pts} in ${B.turn} turns.</p><button class="go" data-act="brematch">Rematch</button><button data-act="bleave">Back to the shop</button>`;$('#battle').append(d);return}
   const w=B.winner===0;sfx(w?'win':'bad');const x=BX.o.reward?BX.o.reward(w):'';
-  const d=document.createElement('div');d.className='result';d.innerHTML=`<h2>${w?'You win!':'You lose'}</h2><p>${B.p[BX.v].pts} to ${B.p[1-BX.v].pts} in ${B.turn} turns against ${esc(BX.o.foe)}.</p>${x?`<p>${x}</p>`:''}<button class="go" data-act="bleave">Back to the shop</button>`;$('#battle').append(d);
+  if(w)VFX.confetti(90);const d=document.createElement('div');d.className='result '+(w?'won':'lost');d.innerHTML=`<h2>${w?'You win!':'You lose'}</h2><p>${B.p[BX.v].pts} to ${B.p[1-BX.v].pts} in ${B.turn} turns against ${esc(BX.o.foe)}.</p>${x?`<p>${x}</p>`:''}<button class="go" data-act="bleave">Back to the shop</button>`;$('#battle').append(d);
 }
