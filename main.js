@@ -1,0 +1,111 @@
+/* Title screen, controls, edit mode and the frame loop. */
+'use strict';
+let running=false,last=0,EDIT=null,near=null,tHud=0,tSave=0;
+const paused=()=>!running||B||EDIT||OP||!$('#sheet').hidden&&!CO||!$('#title').hidden;
+/* ---------- title ---------- */
+let pick='blaze';
+function showTitle(s){
+  $('#title').hidden=false;$('#hud').hidden=true;running=false;
+  $('.tcards').innerHTML=['cactabrawl','drakonix','umbrawing'].map(cardHTML).join('');
+  if(s)$('#tform').innerHTML=`<button class="go" id="goBtn">Open ${esc(s.name)}</button><p style="margin:0;text-align:center">Day ${s.day}, level ${s.level}, ${money(s.money)}</p>`;
+  else $('#tform').innerHTML=`<label>Name your shop<input id="shopName" maxlength="24" placeholder="Capes &amp; Critters" autocomplete="off"></label><div>Pick your first deck</div><div class="decks">${STARTERS.map(d=>`<button class="deckb ${d.id===pick?'on':''}" data-deck="${d.id}" style="--c:${TYPES[d.type].c};--d:${TYPES[d.type].d}"><span><b>${d.name.replace(' Deck','')}</b>${d.blurb}</span>${artHTML(d.lead)}</button>`).join('')}</div><button class="go" id="goBtn">Open the shop</button>`;
+  $('#tform').querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{pick=b.dataset.deck;$('#tform').querySelectorAll('[data-deck]').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#goBtn').onclick=()=>{if(s)S=s;else newGame($('#shopName').value.trim()||'Capes & Critters',pick);enter(!s)};
+}
+function clearShop(){while(PEOPLE.length){const p=PEOPLE.pop();peopleG.remove(p.G);p.el&&p.el.remove()}try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=null}
+function enter(fresh){
+  sfx('good');S.cse.forEach(c=>c.held=false);$('#title').hidden=true;$('#hud').hidden=false;buildRoom();buildFurniture();buildBoxes();applyShadows();Object.assign(P,{x:-4.2,z:4,yaw:-.2,pitch:innerWidth<innerHeight?-.3:-.12,walk:null});running=true;updateHUD();
+  if(fresh)sheet('Welcome to your shop',`<p>Your shelves have a little stock and you have 3 free packs.</p><p><b>Tap anything</b> to walk over and use it. Drag to look around, or use the stick to walk.</p><p><b>To make money:</b> flip the sign to Open, ring people up at the counter, then order more stock.</p><p><b>To play cards:</b> open your packs, tune your deck, then battle a rival at the table.</p>`+goBar('<button class="go" data-act="close">Let\'s go</button>'),{short:1});
+}
+/* ---------- HUD ---------- */
+const clock=m=>{const h=Math.floor(m/60),k=Math.floor(m%60/10)*10;return `${(h+11)%12+1}:${String(k).padStart(2,'0')} ${h<12?'am':'pm'}`};
+function updateHUD(){if(!S)return;$('#hMoney').textContent=money(S.money);$('#hDay').textContent=`${DAYN[S.day%7].slice(0,3)} ${clock(S.minute)}`;$('#hTime').style.width=100*(S.minute-CFG.dayStart)/(CFG.dayEnd-CFG.dayStart)+'%';$('#hLv').textContent='Level '+S.level;$('#hXp').style.width=100*S.xp/xpNeed(S.level)+'%';
+  $('#openSign').textContent=S.open?'Open':'Closed';$('#openSign').classList.toggle('on',S.open);
+  const L=inLine().filter(p=>!p.path.length).length,bx=S.boxes.filter(b=>b.eta<=0).length,low=!shelves().some(s=>s.rows.some(r=>r&&r.n)),fp=(S.packs.rookie||0)+(S.packs.legend||0)+(S.packs.mythic||0);
+  const g=S.goals.find(x=>!x.done);
+  $('#goalLine').textContent=L&&!S.up.cashier?`${L} waiting at the counter`:bx?'A delivery is by the door. Tap the boxes.':low?'Your shelves are empty. Order stock.':!S.open&&S.minute<CFG.dayEnd-60?'Tap Closed to open the shop.':g?`Goal: ${g.t} (${Math.floor(Math.min(g.have,g.n))} of ${g.n})`:'All goals done today!';
+  document.querySelector('#dock [data-act=packs]').classList.toggle('hot',fp>0)}
+/* ---------- using things ---------- */
+const LABEL={shelf:'Stock shelf',counter:'Ring up',case:'Card case',table:'Battle',boxes:'Unpack boxes'};
+function dist(o){const [w,d]=o.t==='boxes'?[1,1]:foot(o);return Math.hypot(Math.max(0,Math.abs(P.x-o.x)-w/2),Math.max(0,Math.abs(P.z-o.z)-d/2))}
+function useItem(o){sfx('tap');if(o.t==='shelf')shelfSheet(o);else if(o.t==='counter')checkout(inLine().find(p=>!p.path.length));else if(o.t==='case'){cTab='case';cardsSheet()}else if(o.t==='table')battleSheet();else if(o.t==='boxes'){unpack();buildBoxes();updateHUD()}}
+function useThing(){if(near)useItem(near)}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+function hitAt(x,y){mv.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(mv,cam);const p=ray.intersectObjects(peopleG.children,true);const h=ray.intersectObjects([...furn.children,...boxG.children],true)[0];const f=ray.intersectObjects(room.children.filter(r=>r.userData.floor))[0];return{h,f,p:p[0]}}
+function tapWorld(x,y){
+  if(EDIT)return;const {h,f}=hitAt(x,y),o=h&&h.object.userData.it&&h.object.userData.it.o;
+  if(o&&LABEL[o.t]&&(!f||h.distance<f.distance+.5)){if(dist(o)<1.9)return useItem(o);const [tx,tz]=o.t==='boxes'?[-6,3.7]:o.t==='counter'?staffSpot(o):frontOf(o,o.t==='table'?1.2:1.15);P.walk=findPath(P.x,P.z,tx,tz);P.want=o;return}
+  if(f){P.walk=findPath(P.x,P.z,f.point.x,f.point.z);P.want=null}
+}
+/* ---------- controls ---------- */
+const keys={},ptr=new Map();let stick=null,SX=0,SY=0;
+function setupInput(){
+  const w=$('#world'),st=$('#stick');
+  w.addEventListener('pointerdown',e=>{try{w.setPointerCapture(e.pointerId)}catch(_){}const p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);if(EDIT)editDown(e)});
+  w.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(EDIT)return editMove(e,dx,dy);if(Math.hypot(p.x-p.x0,p.y-p.y0)>7)p.drag=true;if(p.drag){P.yaw+=dx*.0052;P.pitch=Math.max(-1.1,Math.min(.7,P.pitch+dy*.0042))}});
+  const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!p)return;if(EDIT)return editUp();if(!p.drag&&e.type==='pointerup'&&performance.now()-p.t<450)tapWorld(e.clientX,e.clientY)};
+  w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
+  const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/44,y=(e.clientY-r.top-r.height/2)/44;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}SX=x;SY=y;st.firstElementChild.style.transform=`translate(${x*34}px,${y*34}px)`;P.walk=null};
+  st.style.pointerEvents='auto';st.style.touchAction='none';st.addEventListener('pointerdown',e=>{try{st.setPointerCapture(e.pointerId)}catch(_){}stick=e.pointerId;sm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick)sm(e)});
+  for(const n of ['pointerup','pointercancel'])st.addEventListener(n,()=>{stick=null;SX=SY=0;st.firstElementChild.style.transform=''});
+  addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();keys[k]=1;if(k==='escape'){if(!$('#zoom').hidden)$('#zoom').hidden=true;else closeSheet()}if((k==='e'||k==='enter')&&!paused()&&e.target.tagName!=='BUTTON')useThing()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+}
+function movePlayer(dt){
+  let fx=SX,fy=SY;if(keys.w||keys.arrowup)fy-=1;if(keys.s||keys.arrowdown)fy+=1;if(keys.a)fx-=1;if(keys.d)fx+=1;if(keys.arrowleft)P.yaw+=1.9*dt;if(keys.arrowright)P.yaw-=1.9*dt;
+  const v=3.4*dt,rs=rects(.24);let nx=P.x,nz=P.z;
+  if(fx||fy){P.walk=null;P.want=null;const d=Math.max(1,Math.hypot(fx,fy)),s=Math.sin(P.yaw),c=Math.cos(P.yaw);fx/=d;fy/=d;nx+=(c*fx+s*fy)*v;nz+=(-s*fx+c*fy)*v}
+  else if(P.walk){if(!P.walk.length){P.walk=null;if(P.want){const o=P.want;P.want=null;P.look=o.t==='counter'?{x:o.x+FRONT[o.r][0]*2.5,z:o.z+FRONT[o.r][1]*2.5}:o;P.lookT=.4;setTimeout(()=>{if(running&&!paused())useItem(o)},260)}return}
+    const [tx,tz]=P.walk[0],dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz);turn(Math.atan2(-dx,-dz),dt*5);if(d<v){P.x=tx;P.z=tz;P.walk.shift()}else{P.x+=dx/d*v;P.z+=dz/d*v}return}
+  else if(P.lookT>0){P.lookT-=dt;turn(Math.atan2(P.x-P.look.x,P.z-P.look.z),dt*12);return}
+  const bad=(x,z)=>x<X0+.35||x>X1()-.35||z<Z0+.35||z>Z1-.35||rs.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]);
+  const stuck=bad(P.x,P.z);if(stuck||!bad(nx,P.z))P.x=Math.max(X0+.35,Math.min(X1()-.35,nx));if(stuck||!bad(P.x,nz))P.z=Math.max(Z0+.35,Math.min(Z1-.35,nz));
+}
+function turn(a,k){let d=a-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,k)}
+function findNear(){let b=null,bs=1e9;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),L=S.layout.filter(o=>LABEL[o.t]);if(boxG.children.length)L.push({t:'boxes',x:-7,z:4.7,r:1});
+  for(const o of L){const d=dist(o);if(d>1.75)continue;const dx=o.x-P.x,dz=o.z-P.z,l=Math.hypot(dx,dz)||1,a=(dx*fx+dz*fz)/l;if(a<.25)continue;const s=d+(1-a)*1.6;if(s<bs){bs=s;b=o}}
+  near=b;const u=$('#useBtn');u.hidden=!b;if(b){let t=LABEL[b.t];if(b.t==='counter'){const n=inLine().filter(p=>!p.path.length).length;t=n?`Ring up (${n})`:'Counter'}if(u.textContent!==t)u.textContent=t}}
+/* ---------- edit mode ---------- */
+function fits(o,skip){const [w,d]=foot(o),wk=DECOR[o.t]&&DECOR[o.t].walk,W=o.t==='table'&&!(o.r%2)?2.4:w,D=o.t==='table'&&o.r%2?2.4:d;
+  if(o.x-W/2<X0-.01||o.x+W/2>X1()+.01||o.z-D/2<Z0-.01||o.z+D/2>Z1-.2)return false;if(wk)return true;if(o.x-W/2<-3.4&&o.x+W/2>-6.9&&o.z+D/2>4.3)return false;
+  return !rects(0,skip||o).some(r=>o.x+W/2>r[0]+.02&&o.x-W/2<r[1]-.02&&o.z+D/2>r[2]+.02&&o.z-D/2<r[3]-.02)}
+function reachable(){buildNav();for(const o of S.layout){if(!FOOT[o.t]||DECOR[o.t])continue;const sp=o.t==='counter'?[frontOf(o,.85),staffSpot(o)]:[frontOf(o,o.t==='table'?1.2:.85)];for(const [x,z] of sp){if(x<X0+.3||x>X1()-.3||z<Z0+.3||z>Z1-.3)return false;const p=findPath(-5.15,5.2,x,z);if(!p)return false;const e=p.length?p[p.length-1]:[-5.15,5.2];if(Math.hypot(e[0]-x,e[1]-z)>.7)return false}}return true}
+function freeSpot(o){for(let r=0;r<11;r+=.5)for(let a=0;a<16;a++){const q={...o,x:Math.round(Math.cos(a*Math.PI/8)*r*4)/4,z:Math.round(Math.sin(a*Math.PI/8)*r*4)/4};if(!fits(q,null))continue;S.layout.push(q);const ok=reachable();S.layout.pop();buildNav();if(ok)return{x:q.x,z:q.z}}return null}
+function enterEdit(sel){EDIT={sel:null,yaw:innerWidth<innerHeight?Math.PI/2:0,dist:innerWidth<innerHeight?21:S.up.wing?17:13,cx:(X0+X1())/2,cz:.6};$('#hud').hidden=true;$('#editbar').hidden=false;room.children.forEach(c=>{if(c.userData.ceil)c.visible=false});if(sel)EDIT.sel=ITEMS.find(i=>i.o===sel);editBar()}
+function exitEdit(){EDIT=null;$('#hud').hidden=false;$('#editbar').hidden=true;room.children.forEach(c=>c.visible=true);buildNav();for(const p of PEOPLE)if(p.st==='line')p.ln=-1;const c=cell(P.x,P.z);if(c>=0&&rects(.24).some(r=>P.x>r[0]&&P.x<r[1]&&P.z>r[2]&&P.z<r[3])){P.x=X0+(c%NAV.nx+.5)*GRID;P.z=Z0+(Math.floor(c/NAV.nx)+.5)*GRID}save()}
+function editBar(){const s=EDIT.sel&&EDIT.sel.o;$('#editbar').innerHTML=`<p>${s?`${DECOR[s.t]?DECOR[s.t].name:{shelf:'Shelf',counter:'Counter',case:'Card case',table:'Battle table'}[s.t]} selected. Drag it to move.`:'Drag any piece to move it. Drag the floor to turn the view.'}</p>${s?`<button data-act="eRot">Rotate</button>${DECOR[s.t]?`<button class="warn" data-act="eSell">Sell for ${money(DECOR[s.t].cost/2)}</button>`:''}`:''}<button class="go" data-act="eDone">Done</button>`}
+Object.assign(ACT,{eDone:exitEdit,eRot:()=>{const o=EDIT.sel.o,r=o.r;for(let i=1;i<4;i++){o.r=(r+i)%4;if(fits(o)&&reachable()){place(EDIT.sel);sfx('tap');return}}o.r=r;buildNav();toast('No room to turn it here.','bad')},eSell:()=>{const o=EDIT.sel.o;S.layout.splice(S.layout.indexOf(o),1);cash(DECOR[o.t].cost/2);EDIT.sel=null;buildFurniture();sfx('cash');editBar()}});
+const place=it=>{it.mesh.position.set(it.o.x,0,it.o.z);it.mesh.rotation.y=it.o.r*Math.PI/2};
+function editDown(e){const {h,f}=hitAt(e.clientX,e.clientY),it=h&&h.object.userData.it;if(it&&it.mesh&&f){EDIT.sel=it;EDIT.drag={x:it.o.x,z:it.o.z,ox:it.o.x-f.point.x,oz:it.o.z-f.point.z};editBar()}else if(it&&it.mesh){EDIT.sel=it;editBar()}}
+function editMove(e,dx,dy){if(ptr.size>1){EDIT.dist=Math.max(8,Math.min(34,EDIT.dist-dy*.03));EDIT.drag=null;return}
+  if(EDIT.drag){const f=hitAt(e.clientX,e.clientY).f;if(!f)return;const o=EDIT.sel.o,s=v=>Math.round(v*4)/4;const [w,d]=foot(o);let x=s(f.point.x+EDIT.drag.ox),z=s(f.point.z+EDIT.drag.oz);
+    if(x-w/2-X0<.4)x=X0+w/2+.03;if(X1()-x-w/2<.4)x=X1()-w/2-.03;if(z-d/2-Z0<.4)z=Z0+d/2+.12;o.x=x;o.z=z;EDIT.ok=fits(o);place(EDIT.sel);EDIT.sel.mesh.position.y=EDIT.ok?.05:.25}
+  else EDIT.yaw-=dx*.006}
+function editUp(){const D=EDIT.drag;EDIT.drag=null;if(!D)return;const o=EDIT.sel.o;const okF=fits(o),ok=okF&&reachable();if(!ok){o.x=D.x;o.z=D.z;buildNav();toast(okF?'That would block the way for shoppers.':"It doesn't fit there.",'bad')}else if(o.x!==D.x||o.z!==D.z)sfx('block');place(EDIT.sel)}
+/* ---------- day ---------- */
+function finishDay(){while(PEOPLE.length){const p=PEOPLE.pop();returnCart(p);peopleG.remove(p.G);p.el&&p.el.remove()}CO=null;closeSheet();const r=endDay();buildBoxes();refreshShelves();updateHUD();dayReport(r);sfx('good')}
+function applyShadows(){if(!R||!S)return;R.shadowMap.enabled=S.shadows;sun.castShadow=S.shadows;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}
+function tick(dt){
+  S.minute+=dt*(CFG.dayEnd-CFG.dayStart)/CFG.daySeconds;
+  let ar=false;for(const b of S.boxes)if(b.eta>0){b.eta-=dt;if(b.eta<=0)ar=true}if(ar){buildBoxes();toast('Your delivery is here, by the door.');sfx('good')}
+  if(S.open&&S.minute<CFG.dayEnd-25){spawnT-=dt;if(spawnT<=0){spawnT=CFG.baseSpawn/((.4+S.rep/83)*(1+.05*(S.level-1))*(S.up.wing?1.25:1)*(isFriday()?1.2:1))*(.6+Math.random()*.8);if(PEOPLE.length<(S.up.wing?10:8)&&(LOADED.length||performance.now()>15000))spawn()}}
+  tickPeople(dt,S.minute>CFG.dayEnd-20);
+  if(S.minute>=CFG.dayEnd){S.open=false;S.minute=CFG.dayEnd;if(!PEOPLE.some(p=>p.st==='line'||p.cart.length))finishDay()}
+}
+function frame(t){
+  requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!S||!R)return;
+  if(B||OP||!$('#title').hidden)return;
+  if(!paused()){movePlayer(dt);tick(dt);if(!S)return;findNear()}else if(CO)tick(dt);
+  if(EDIT){const e=EDIT;cam.position.set(e.cx+Math.sin(e.yaw)*e.dist*.62,e.dist*.78,e.cz+Math.cos(e.yaw)*e.dist*.62);cam.lookAt(e.cx,0,e.cz)}
+  else{cam.position.set(P.x,EYE,P.z);cam.rotation.set(P.pitch,P.yaw,0)}
+  R.render(scene,cam);if(!EDIT)drawBubbles();
+  tHud+=dt;tSave+=dt;if(tHud>.3){tHud=0;if(running)updateHUD()}if(tSave>25&&!paused()){tSave=0;save()}
+}
+/* ---------- start ---------- */
+(async function(){
+  const loc=loadLocal();
+  try{initWorld()}catch(e){$('#tform').innerHTML='<p class="load">This game needs 3D graphics (WebGL), and this browser has them turned off. Try another browser.</p>';return}
+  setupInput();loadPeople();
+  await loadSheets();try{await Promise.race([document.fonts.load('800 40px Outfit'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  showTitle(loc);requestAnimationFrame(frame);
+  const c=await cloudInit();if(c&&!$('#title').hidden&&(!loc||c.at>loc.at))showTitle(c);
+})();

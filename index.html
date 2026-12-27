@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Capes &amp; Critters</title>
+<meta name="claude:search" content="A 3D trading card shop game for phones and computers. Run a card shop: order stock, fill shelves, set prices, ring up shoppers, open packs and decorate. Build 20-card decks of superpowered critters and battle rivals with evolving creatures, blocking and quick spells. Similar to a card shop simulator mixed with a collectible card battler.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Capes">
+<meta name="theme-color" content="#0f1a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head><body>
+<canvas id="world" aria-label="Your card shop"></canvas>
+<div id="bubbles"></div>
+<div id="hud" hidden>
+  <div class="chips">
+    <button class="chip" data-act="books"><b id="hMoney"></b></button>
+    <button class="chip" data-act="books"><span id="hDay"></span><i class="bar"><i id="hTime"></i></i></button>
+    <button class="chip" data-act="books"><span id="hLv"></span><i class="bar"><i id="hXp"></i></i></button>
+  </div>
+  <div id="goalLine"></div>
+  <button id="openSign" data-act="toggleOpen"></button>
+  <div id="cross"></div>
+  <div id="stick"><i></i></div>
+  <button id="useBtn" data-act="use" hidden></button>
+  <nav id="dock">
+    <button data-act="order"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg>Order</button>
+    <button data-act="packs"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM6 7h12M9 12l3-2 3 2-1 4h-4z"/></svg>Packs</button>
+    <button data-act="cards"><svg viewBox="0 0 24 24"><path d="M8 5l10-2 3 14-10 2zM8 5L4 7l3 13 4-1"/></svg>Cards</button>
+    <button data-act="battle"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg>Battle</button>
+    <button data-act="shop"><svg viewBox="0 0 24 24"><path d="M4 10v11h16V10M2 10l3-7h14l3 7zM9 21v-6h6v6"/></svg>Shop</button>
+  </nav>
+</div>
+<div id="editbar" hidden></div>
+<div id="battle" hidden></div>
+<div id="opener" hidden></div>
+<div id="sheet" hidden><div class="panel"><header><h2></h2><button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div class="tabs"></div><div class="body"></div></div></div>
+<div id="zoom" hidden></div>
+<div id="title"><div class="tcards"></div><h1>Capes<br>&amp; Critters</h1><p>Run the card shop. Build the deck. Battle everyone.</p><div class="tform" id="tform"><p class="load">Unpacking the shop…</p></div></div>
+<div id="toasts" role="status"></div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="data.js?v=1"></script><script src="engine.js?v=1"></script><script src="cards.js?v=1"></script><script src="state.js?v=1"></script>
+<script src="battle.js?v=1"></script><script src="shop.js?v=1"></script><script src="ui.js?v=1"></script><script src="main.js?v=1"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
