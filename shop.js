@@ -110,7 +110,7 @@ function buildFurniture(){
 function caseStock(it){const g=it.g;while(g.children.length)g.children.pop();const n=caseMax();S.cse.forEach((c,i)=>{if(i>=n)return;const cc=card(c.k),t=TEX['card'+c.k]||(TEX['card'+c.k]=canvasTex(160,224,(x,w,h)=>{const [a,b]=colors(cc);x.fillStyle=variantOf(c.k)===2?'#e8b52e':a;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(10,32,w-20,110);drawArt(x,c.k,22,28,116);x.fillStyle='#fffdf6';x.fillRect(10,150,w-20,62);x.fillStyle='#fff';x.font='800 20px Outfit, sans-serif';x.fillText(cc.name,10,24,w-20)}));
   const m=new THREE.Mesh(new THREE.PlaneGeometry(.2,.28),new THREE.MeshLambertMaterial({map:t}));m.position.set(-.76+(i%6)*.305,i<6?1.07:.78,i<6?-.05:.12);m.rotation.x=-.25;g.add(m)})}
 function refreshShelves(){for(const it of ITEMS){if(it.o.t==='shelf')shelfStock(it);if(it.o.t==='case')caseStock(it)}}
-function buildBoxes(){while(boxG.children.length)boxG.children.pop();let n=0;S.boxes.forEach(b=>{if(b.eta>0)return;const m=box(.55,.42,.45,mat('#c99a5f'),-7.3+(n%2)*.62,.21+Math.floor(n/4)*.43,4.9-(Math.floor(n/2)%2)*.5);m.add(box(.56,.06,.46,mat('#e8d3a8'),0,.05,0,{ns:1}));m.userData.it={o:{t:'boxes',x:-7,z:4.7,r:1}};m.children[0].userData.it=m.userData.it;boxG.add(m);n++})}
+/* buildBoxes lives in carry.js */
 /* ---------- walking ---------- */
 let NAV=null;
 const foot=o=>{const [w,d]=FOOT[o.t];return o.r%2?[d,w]:[w,d]};

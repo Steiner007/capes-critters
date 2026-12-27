@@ -4,6 +4,8 @@ A phone-first 3D trading card shop game. Run the shop (order stock, fill shelves
 
 **Play:** https://steiner007.github.io/capes-critters/ (once the repo is public and GitHub Pages is on). On iPhone, open it in Safari, tap Share, then Add to Home Screen.
 
+**Controls on a phone:** put your thumb anywhere on the left half to walk (push to the edge to run), drag on the right half to look, tap anything to walk to it and use it. Deliveries land by the door: tap a box to pick it up, then tap a shelf to fill it.
+
 Progress saves on the device. Shop > Settings > Backup gives a code that moves a shop to another phone or to the claude.ai copy of the game.
 
 ## Files
@@ -16,6 +18,7 @@ Progress saves on the device. Shop > Settings > Backup gives a code that moves a
 | shop.js | 3D room, furniture, shoppers, pathfinding |
 | extras.js | Music, awards, mystery figures, challengers, two players on one phone, posters |
 | ui.js, main.js | Menus; controls, edit mode, frame loop |
+| carry.js | Carrying delivery boxes: pick up, fill shelf rows, put down, send to the back room, walk marker |
 | fx.js, fx.css | Polish layer: attack orbs, sparks, screen shake, callouts, card tilt and shine, pack reveal rays and confetti |
 | art/*.webp | 256 px cells, 8 across and 4 down. c0 to c3 are creatures in list order, s0 is spells |
 | ppl/*.json | Shopper models as base64 GLB |

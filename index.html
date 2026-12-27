@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="fx.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="fx.css?v=4">
 </head><body>
 <canvas id="world" aria-label="Your card shop"></canvas>
 <div id="bubbles"></div>
@@ -28,6 +28,7 @@
   <div id="cross"></div>
   <div id="stick"><i></i></div>
   <button id="useBtn" data-act="use" hidden></button>
+  <div id="carry" hidden></div>
   <nav id="dock">
     <button data-act="order"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/></svg>Order</button>
     <button data-act="packs"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM6 7h12M9 12l3-2 3 2-1 4h-4z"/></svg>Packs</button>
@@ -46,7 +47,7 @@
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/SkeletonUtils.js"></script>
-<script src="data.js?v=3"></script><script src="engine.js?v=3"></script><script src="cards.js?v=3"></script><script src="state.js?v=3"></script>
-<script src="battle.js?v=3"></script><script src="shop.js?v=3"></script><script src="extras.js?v=3"></script><script src="ui.js?v=3"></script><script src="fx.js?v=3"></script><script src="main.js?v=3"></script>
+<script src="data.js?v=4"></script><script src="engine.js?v=4"></script><script src="cards.js?v=4"></script><script src="state.js?v=4"></script>
+<script src="battle.js?v=4"></script><script src="shop.js?v=4"></script><script src="extras.js?v=4"></script><script src="ui.js?v=4"></script><script src="fx.js?v=4"></script><script src="carry.js?v=4"></script><script src="main.js?v=4"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>

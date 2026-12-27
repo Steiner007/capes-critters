@@ -15,7 +15,7 @@ function showTitle(s){
 function clearShop(){while(PEOPLE.length){const p=PEOPLE.pop();peopleG.remove(p.G);p.el&&p.el.remove()}try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=null}
 function enter(fresh){
   patchSave(S);sfx('good');music('shop');S.cse.forEach(c=>c.held=false);$('#title').hidden=true;$('#hud').hidden=false;buildRoom();buildFurniture();buildBoxes();buildFigShelf();applyShadows();Object.assign(P,{x:-4.2,z:4,yaw:-.2,pitch:innerWidth<innerHeight?-.3:-.12,walk:null});running=true;updateHUD();
-  if(fresh)sheet('Welcome to your shop',`<p>Your shelves have a little stock and you have 3 free packs.</p><p><b>Tap anything</b> to walk over and use it. Drag to look around, or use the stick to walk.</p><p><b>To make money:</b> flip the sign to Open, ring people up at the counter, then order more stock.</p><p><b>To play cards:</b> open your packs, tune your deck, then battle a rival at the table.</p>`+goBar('<button class="go" data-act="close">Let\'s go</button>'),{short:1});
+  if(fresh)sheet('Welcome to your shop',`<p>Your shelves have a little stock and you have 3 free packs.</p><p><b>Tap anything</b> to walk over and use it. Put your thumb anywhere on the left side to walk, and drag on the right side to look around.</p><p><b>To make money:</b> flip the sign to Open and ring people up at the counter. Order stock, then carry each box from the door to a shelf and tap the shelf to fill it.</p><p><b>To play cards:</b> open your packs, tune your deck, then battle a rival at the table.</p>`+goBar('<button class="go" data-act="close">Let\'s go</button>'),{short:1});
 }
 /* ---------- HUD ---------- */
 const clock=m=>{const h=Math.floor(m/60),k=Math.floor(m%60/10)*10;return `${(h+11)%12+1}:${String(k).padStart(2,'0')} ${h<12?'am':'pm'}`};
@@ -23,28 +23,31 @@ function updateHUD(){if(!S)return;$('#hMoney').textContent=money(S.money);$('#hD
   $('#openSign').textContent=S.open?'Open':'Closed';$('#openSign').classList.toggle('on',S.open);
   const L=inLine().filter(p=>!p.path.length).length,cq=PEOPLE.find(p=>p.st==='chal'),bx=S.boxes.filter(b=>b.eta<=0).length,low=!shelves().some(s=>s.rows.some(r=>r&&r.n)),fp=(S.packs.rookie||0)+(S.packs.legend||0)+(S.packs.mythic||0);
   const g=S.goals.find(x=>!x.done);
-  $('#goalLine').textContent=L&&!S.up.cashier?`${L} waiting at the counter`:cq?`${cq.name} wants to battle you. Tap them.`:bx?'A delivery is by the door. Tap the boxes.':low?'Your shelves are empty. Order stock.':!S.open&&S.minute<CFG.dayEnd-60?'Tap Closed to open the shop.':g?`Goal: ${g.t} (${Math.floor(Math.min(g.have,g.n))} of ${g.n})`:'All goals done today!';
+  $('#goalLine').textContent=L&&!S.up.cashier?`${L} waiting at the counter`:cq?`${cq.name} wants to battle you. Tap them.`:S.carry?`Carry the ${PRODUCTS[S.carry.p].name} box to a shelf and tap it.`:bx?'A delivery is by the door. Tap a box to pick it up.':low?'Your shelves are empty. Order stock.':!S.open&&S.minute<CFG.dayEnd-60?'Tap Closed to open the shop.':g?`Goal: ${g.t} (${Math.floor(Math.min(g.have,g.n))} of ${g.n})`:'All goals done today!';
   document.querySelector('#dock [data-act=packs]').classList.toggle('hot',fp>0)}
 /* ---------- using things ---------- */
-const LABEL={shelf:'Stock shelf',counter:'Ring up',case:'Card case',table:'Battle',boxes:'Unpack boxes',chal:'Accept challenge'};
-function dist(o){const [w,d]=o.t==='boxes'?[1,1]:foot(o);return Math.hypot(Math.max(0,Math.abs(P.x-o.x)-w/2),Math.max(0,Math.abs(P.z-o.z)-d/2))}
-function useItem(o){sfx('tap');if(o.t==='chal')return PEOPLE.includes(o.p)&&o.p.st==='chal'?chalSheet(o.p):toast('They already left.');if(o.t==='shelf')shelfSheet(o);else if(o.t==='counter')checkout(inLine().find(p=>!p.path.length));else if(o.t==='case'){cTab='case';cardsSheet()}else if(o.t==='table')battleSheet();else if(o.t==='boxes'){unpack();buildBoxes();updateHUD()}}
+const LABEL={box:'Pick up box',shelf:'Stock shelf',counter:'Ring up',case:'Card case',table:'Battle',boxes:'Unpack boxes',chal:'Accept challenge'};
+function dist(o){const [w,d]=o.t==='boxes'?[1,1]:o.t==='box'?[.55,.45]:foot(o);return Math.hypot(Math.max(0,Math.abs(P.x-o.x)-w/2),Math.max(0,Math.abs(P.z-o.z)-d/2))}
+function useItem(o){sfx('tap');if(o.t==='chal')return PEOPLE.includes(o.p)&&o.p.st==='chal'?chalSheet(o.p):toast('They already left.');if(o.t==='box')return pickUp(o.b);if(o.t==='shelf')return S.carry?fillFromBox(o):shelfSheet(o);else if(o.t==='counter')checkout(inLine().find(p=>!p.path.length));else if(o.t==='case'){cTab='case';cardsSheet()}else if(o.t==='table')battleSheet();else if(o.t==='boxes'){unpack();buildBoxes();updateHUD()}}
 function useThing(){if(near)useItem(near)}
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 function hitAt(x,y){mv.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(mv,cam);const p=ray.intersectObjects(peopleG.children,true);const h=ray.intersectObjects([...furn.children,...boxG.children],true)[0];const f=ray.intersectObjects(room.children.filter(r=>r.userData.floor))[0];return{h,f,p:p[0]}}
 function tapWorld(x,y){
   if(EDIT)return;const {h,f,p}=hitAt(x,y);let o=h&&h.object.userData.it&&h.object.userData.it.o;
   if(p&&(!h||p.distance<h.distance)){const q=PEOPLE.find(z=>{let n=p.object;while(n){if(n===z.G)return true;n=n.parent}});if(q&&q.st==='chal'){if(Math.hypot(q.x-P.x,q.z-P.z)<2.2)return chalSheet(q);P.walk=findPath(P.x,P.z,q.x+(P.x>q.x?1:-1),q.z);P.want={t:'chal',x:q.x,z:q.z,r:0,p:q};return}if(q&&q.st==='line')o=S.layout.find(z=>z.t==='counter')}
-  if(o&&LABEL[o.t]&&(!f||h.distance<f.distance+.5)){if(dist(o)<1.9)return useItem(o);const [tx,tz]=o.t==='boxes'?[-6,3.7]:o.t==='counter'?staffSpot(o):frontOf(o,o.t==='table'?1.2:1.15);P.walk=findPath(P.x,P.z,tx,tz);P.want=o;return}
-  if(f){P.walk=findPath(P.x,P.z,f.point.x,f.point.z);P.want=null}
+  if(o&&LABEL[o.t]&&(!f||h.distance<f.distance+.5)){if(dist(o)<1.9)return useItem(o);const [tx,tz]=o.t==='box'?[o.x+(P.x>o.x?.7:-.7),o.z+(P.z>o.z?.5:-.5)]:o.t==='boxes'?[-6,3.7]:o.t==='counter'?staffSpot(o):frontOf(o,o.t==='table'?1.2:1.15);P.walk=findPath(P.x,P.z,tx,tz);P.want=o;return}
+  if(f){P.walk=findPath(P.x,P.z,f.point.x,f.point.z);P.want=null;if(P.walk&&P.walk.length)markWalk(f.point.x,f.point.z)}
 }
 /* ---------- controls ---------- */
 const keys={},ptr=new Map();let stick=null,SX=0,SY=0;
 function setupInput(){
   const w=$('#world'),st=$('#stick');
-  w.addEventListener('pointerdown',e=>{try{w.setPointerCapture(e.pointerId)}catch(_){}const p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);if(EDIT)editDown(e)});
-  w.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(EDIT)return editMove(e,dx,dy);if(Math.hypot(p.x-p.x0,p.y-p.y0)>7)p.drag=true;if(p.drag){P.yaw+=dx*.0052;P.pitch=Math.max(-1.1,Math.min(.7,P.pitch+dy*.0042))}});
-  const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!p)return;if(EDIT)return editUp();if(!p.drag&&e.type==='pointerup'&&performance.now()-p.t<450)tapWorld(e.clientX,e.clientY)};
+  const knob=st.firstElementChild,home=()=>{st.classList.remove('live');st.style.left='';st.style.top='';st.style.bottom='';knob.style.transform=''};
+  const thumbZone=e=>!EDIT&&e.pointerType!=='mouse'&&stick==null&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.2&&e.clientY<innerHeight-70;
+  w.addEventListener('pointerdown',e=>{try{w.setPointerCapture(e.pointerId)}catch(_){}const p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);if(EDIT)return editDown(e);
+    if(thumbZone(e)){p.stick=true;stick=e.pointerId;st.classList.add('live');st.style.left=(e.clientX-56)+'px';st.style.top=(e.clientY-56)+'px';st.style.bottom='auto'}});
+  w.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(EDIT)return editMove(e,dx,dy);if(Math.hypot(p.x-p.x0,p.y-p.y0)>7)p.drag=true;if(p.stick){let x=(p.x-p.x0)/48,y=(p.y-p.y0)/48;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}if(m<.12){x=y=0}SX=x;SY=y;knob.style.transform=`translate(${x*34}px,${y*34}px)`;if(p.drag)P.walk=null;return}if(p.drag){P.yaw+=dx*.0052;P.pitch=Math.max(-1.1,Math.min(.7,P.pitch+dy*.0042))}});
+  const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!p)return;if(EDIT)return editUp();if(p.stick){stick=null;SX=SY=0;home()}if(!p.drag&&e.type==='pointerup'&&performance.now()-p.t<450)tapWorld(e.clientX,e.clientY)};
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
   const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/44,y=(e.clientY-r.top-r.height/2)/44;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}SX=x;SY=y;st.firstElementChild.style.transform=`translate(${x*34}px,${y*34}px)`;P.walk=null};
   st.style.pointerEvents='auto';st.style.touchAction='none';st.addEventListener('pointerdown',e=>{try{st.setPointerCapture(e.pointerId)}catch(_){}stick=e.pointerId;sm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick)sm(e)});
@@ -53,18 +56,19 @@ function setupInput(){
 }
 function movePlayer(dt){
   let fx=SX,fy=SY;if(keys.w||keys.arrowup)fy-=1;if(keys.s||keys.arrowdown)fy+=1;if(keys.a)fx-=1;if(keys.d)fx+=1;if(keys.arrowleft)P.yaw+=1.9*dt;if(keys.arrowright)P.yaw-=1.9*dt;
-  const v=3.4*dt,rs=rects(.24);let nx=P.x,nz=P.z;
-  if(fx||fy){P.walk=null;P.want=null;const d=Math.max(1,Math.hypot(fx,fy)),s=Math.sin(P.yaw),c=Math.cos(P.yaw);fx/=d;fy/=d;nx+=(c*fx+s*fy)*v;nz+=(-s*fx+c*fy)*v}
-  else if(P.walk){if(!P.walk.length){P.walk=null;if(P.want){const o=P.want;P.want=null;P.look=o.t==='counter'?{x:o.x+FRONT[o.r][0]*2.5,z:o.z+FRONT[o.r][1]*2.5}:o;P.lookT=.4;setTimeout(()=>{if(running&&!paused())useItem(o)},260)}return}
+  const v=3.4*dt,rs=rects(.24);let nx=P.x,nz=P.z,tvx=0,tvz=0;
+  if(fx||fy){P.walk=null;P.want=null;const d=Math.max(1,Math.hypot(fx,fy)),s=Math.sin(P.yaw),c=Math.cos(P.yaw),sp=3.6*(Math.hypot(fx,fy)>.9?1.3:1);fx/=d;fy/=d;tvx=(c*fx+s*fy)*sp;tvz=(-s*fx+c*fy)*sp}
+  else if(P.walk){P.vx=P.vz=0;if(!P.walk.length){P.walk=null;if(P.want){const o=P.want;P.want=null;P.look=o.t==='counter'?{x:o.x+FRONT[o.r][0]*2.5,z:o.z+FRONT[o.r][1]*2.5}:o;P.lookT=.4;setTimeout(()=>{if(running&&!paused())useItem(o)},260)}return}
     const [tx,tz]=P.walk[0],dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz);turn(Math.atan2(-dx,-dz),dt*5);if(d<v){P.x=tx;P.z=tz;P.walk.shift()}else{P.x+=dx/d*v;P.z+=dz/d*v}return}
   else if(P.lookT>0){P.lookT-=dt;turn(Math.atan2(P.x-P.look.x,P.z-P.look.z),dt*12);return}
+  {const k=Math.min(1,dt*(tvx||tvz?12:9));P.vx=(P.vx||0)+(tvx-(P.vx||0))*k;P.vz=(P.vz||0)+(tvz-(P.vz||0))*k;if(Math.abs(P.vx)+Math.abs(P.vz)<.02&&!tvx&&!tvz){P.vx=P.vz=0;return}nx=P.x+P.vx*dt;nz=P.z+P.vz*dt}
   const bad=(x,z)=>x<X0+.35||x>X1()-.35||z<Z0+.35||z>Z1-.35||rs.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]);
-  const stuck=bad(P.x,P.z);if(stuck||!bad(nx,P.z))P.x=Math.max(X0+.35,Math.min(X1()-.35,nx));if(stuck||!bad(P.x,nz))P.z=Math.max(Z0+.35,Math.min(Z1-.35,nz));
+  const stuck=bad(P.x,P.z);if(stuck||!bad(nx,P.z))P.x=Math.max(X0+.35,Math.min(X1()-.35,nx));else P.vx*=.3;if(stuck||!bad(P.x,nz))P.z=Math.max(Z0+.35,Math.min(Z1-.35,nz));else P.vz*=.3;
 }
 function turn(a,k){let d=a-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,k)}
-function findNear(){let b=null,bs=1e9;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),L=S.layout.filter(o=>LABEL[o.t]);for(const q of PEOPLE)if(q.st==='chal')L.push({t:'chal',x:q.x,z:q.z,r:0,p:q});if(boxG.children.length)L.push({t:'boxes',x:-7,z:4.7,r:1});
+function findNear(){let b=null,bs=1e9;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),L=S.layout.filter(o=>LABEL[o.t]);for(const q of PEOPLE)if(q.st==='chal')L.push({t:'chal',x:q.x,z:q.z,r:0,p:q});if(!S.carry)for(const b of floorBoxes())if(b._x!=null)L.push({t:'box',x:b._x,z:b._z,r:0,b});
   for(const o of L){const d=dist(o);if(d>1.75)continue;const dx=o.x-P.x,dz=o.z-P.z,l=Math.hypot(dx,dz)||1,a=(dx*fx+dz*fz)/l;if(a<.25)continue;const s=d+(1-a)*1.6;if(s<bs){bs=s;b=o}}
-  near=b;const u=$('#useBtn');u.hidden=!b;if(b){let t=LABEL[b.t];if(b.t==='counter'){const n=inLine().filter(p=>!p.path.length).length;t=n?`Ring up (${n})`:'Counter'}if(u.textContent!==t)u.textContent=t}}
+  near=b;const u=$('#useBtn');u.hidden=!b;if(b){let t=LABEL[b.t];if(b.t==='shelf'&&S.carry)t='Fill shelf';if(b.t==='counter'){const n=inLine().filter(p=>!p.path.length).length;t=n?`Ring up (${n})`:'Counter'}if(u.textContent!==t)u.textContent=t}}
 /* ---------- edit mode ---------- */
 function fits(o,skip){const [w,d]=foot(o),wk=DECOR[o.t]&&DECOR[o.t].walk,W=o.t==='table'&&!(o.r%2)?2.4:w,D=o.t==='table'&&o.r%2?2.4:d;
   if(o.x-W/2<X0-.01||o.x+W/2>X1()+.01||o.z-D/2<Z0-.01||o.z+D/2>Z1-.2)return false;if(wk)return true;if(o.x-W/2<-3.4&&o.x+W/2>-6.9&&o.z+D/2>4.3)return false;
