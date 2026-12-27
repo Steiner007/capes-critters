@@ -50,7 +50,7 @@ function buildRoom(){
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(W,12),new THREE.MeshBasicMaterial({color:lin('#f3efe8')}));ce.rotation.x=Math.PI/2;ce.position.set(cx,H,0);ce.userData.ceil=1;room.add(ce);
   wall(W,cx,null,Z0,0);wall(12,X0,null,0,Math.PI/2);wall(12,x1,null,0,-Math.PI/2);
   /* front wall with a door and big windows */
-  const tr=mat(L.trim);wall(W,cx,H-.35,Z1,Math.PI,.7);wall(W,cx,.3,Z1,Math.PI,.6);wall(1.1,X0+.55,null,Z1,Math.PI);wall(1,-2.9,null,Z1,Math.PI);wall(.8,x1-.4,null,Z1,Math.PI);
+  const tr=mat(L.trim);wall(W,cx,H-.35,Z1,Math.PI,.7);{const gx0=-2.4,gx1=x1-.8;wall(gx1-gx0,(gx0+gx1)/2,.3,Z1,Math.PI,.6);wall(gx1-gx0,(gx0+gx1)/2,2.78,Z1,Math.PI,.36)}wall(1.1,X0+.55,null,Z1,Math.PI);wall(1,-2.9,null,Z1,Math.PI);wall(.8,x1-.4,null,Z1,Math.PI);
   const sky=canvasTex(16,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#7fc4f2');q.addColorStop(.62,'#d8eefa');q.addColorStop(.63,'#8b9099');q.addColorStop(1,'#6f747d');g.fillStyle=q;g.fillRect(0,0,w,h)});
   const out=new THREE.Mesh(new THREE.PlaneGeometry(W+20,9),new THREE.MeshBasicMaterial({map:sky}));out.position.set(cx,1.6,Z1+7);out.rotation.y=Math.PI;room.add(out);
   for(let i=0;i<5;i++)room.add(box(3.4,3+i%3,1,mat(['#c76b4a','#d9a65b','#6d8fae','#9a6d8f','#7fa06f'][i]),X0+i*4.4,1.4,Z1+6.4,{ns:1}));
@@ -59,8 +59,7 @@ function buildRoom(){
   const gw=x1-.8+2.4;const g1=new THREE.Mesh(new THREE.PlaneGeometry(gw,2),glass);g1.position.set((x1-.8-2.4)/2,1.6,Z1-.01);g1.rotation.y=Math.PI;room.add(g1);
   room.add(box(gw,.1,.2,tr,(x1-.8-2.4)/2,.62,Z1-.03,{ns:1}));
   /* door */
-  for(const x of [-6.9,-3.4])room.add(box(.12,2.6,.16,tr,x,1.3,Z1-.03,{ns:1}));room.add(box(3.6,.12,.16,tr,-5.15,2.62,Z1-.03,{ns:1}));
-  const mt=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.2),mat('#41485a'));mt.rotation.x=-Math.PI/2;mt.position.set(-5.15,.012,Z1-.8);mt.receiveShadow=true;room.add(mt);
+  buildDoor(L);storeDetail(L,W,cx,x1,H);
   for(const [w,x,z,r] of [[W,cx,Z0+.03,0],[12,X0+.03,0,1],[12,x1-.03,0,1]]){const b=box(w,.14,.05,tr,x,.07,z,{ns:1});b.rotation.y=r*Math.PI/2;room.add(b);const t=box(w,.09,.06,tr,x,H-.05,z,{ns:1});t.rotation.y=r*Math.PI/2;room.add(t)}
   /* ceiling lights */
   for(let x=-5.5;x<x1;x+=4)for(const z of [-3,2]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.7,.06,.34),new THREE.MeshBasicMaterial({color:0xffffff}));l.position.set(x,H-.05,z);l.userData.ceil=1;room.add(l)}
@@ -99,7 +98,7 @@ function buildFurniture(){
   for(const o of S.layout){
     const G=new THREE.Group(),it={o,mesh:G};
     if(o.t==='shelf'){G.add(box(1.8,2,.05,wd,0,1,-.27));for(const x of [-.9,.9])G.add(box(.06,2,.58,wd,x,1,0));for(const y of [...SHELF_Y,2])G.add(box(1.76,.045,.56,y===2?tr:wd,0,y-.01,0));for(const y of SHELF_Y)G.add(box(1.76,.055,.014,mat('#f4efe2'),0,y-.022,.285,{ns:1}));G.add(box(1.7,1.9,.01,mat(L.wall),0,1.02,-.24,{ns:1}));G.add(box(1.86,.2,.05,tr,0,2.06,.26,{ns:1}));it.g=new THREE.Group();G.add(it.g);shelfStock(it)}
-    if(o.t==='counter'){G.add(box(2.5,.95,.7,wd,0,.475,0));G.add(box(2.6,.06,.8,tr,0,.98,0));G.add(box(.42,.22,.36,dk,.55,1.12,-.05));const s=box(.4,.28,.03,dk,.55,1.38,-.12);s.rotation.x=-.2;G.add(s);G.add(box(.34,.2,.01,new THREE.MeshBasicMaterial({color:0x8fe3c0}),.55,1.385,-.14,{ns:1}));G.add(box(.5,.02,.32,mat('#3e7bfa'),-.45,1.02,.05));G.add(box(1.6,.5,.02,wh,0,.55,.36,{ns:1}))}
+    if(o.t==='counter')counterModel(G,L);
     if(o.t==='case'){G.add(box(1.9,.55,.55,wd,0,.275,0));G.add(box(1.94,.05,.59,tr,0,.57,0));const gl=new THREE.MeshLambertMaterial({color:0xd8f1ff,transparent:true,opacity:.2,depthWrite:false});G.add(box(1.88,.62,.53,gl,0,.91,0,{ns:1}));G.add(box(1.94,.05,.59,tr,0,1.24,0));it.g=new THREE.Group();G.add(it.g);caseStock(it)}
     if(o.t==='table'){G.add(box(1.2,.06,.85,wd,0,.74,0));for(const x of [-.5,.5])for(const z of [-.34,.34])G.add(box(.06,.72,.06,dk,x,.36,z));const mt=new THREE.Mesh(new THREE.PlaneGeometry(1,.62),mat('#2457b8'));mt.rotation.x=-Math.PI/2;mt.position.y=.775;G.add(mt);for(let i=0;i<5;i++)G.add(box(.1,.006,.14,mat(['#e8572e','#4aa83a','#f2c14e','#b04fd0','#2f8ae0'][i]),-.36+i*.18,.782,i%2?.15:-.15,{ns:1}));
       for(const s of [-1,1]){const c=new THREE.Group();c.add(box(.44,.05,.44,tr,0,.46,0));c.add(box(.44,.46,.05,tr,0,.72,-.21));for(const x of [-.18,.18])for(const z of [-.18,.18])c.add(box(.04,.45,.04,dk,x,.22,z));c.position.set(s*.98,0,0);c.rotation.y=s<0?Math.PI/2:-Math.PI/2;G.add(c)}}
