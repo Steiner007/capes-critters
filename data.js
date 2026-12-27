@@ -223,6 +223,7 @@ const PRODUCTS = {
   rbundle: {kind:'bundle', name:'Wildlings 6-Pack',  cost:13,  mkt:24,   lv:2,size:[.24,.24,.1], c:'#2f8f4a',set:'rookie',n:6},
   legend:  {kind:'pack',   name:'Evolved Booster',   cost:6,   mkt:10.5, lv:2,size:[.13,.2,.03], c:'#2f6fe0',set:'legend'},
   deckbox: {kind:'acc',    name:'Deck Box',          cost:4,   mkt:7.5,  lv:2,size:[.12,.15,.1], c:'#4a4066'},
+  blind:   {kind:'toy',    name:'Mystery Figure',    cost:4,   mkt:8,    lv:2,size:[.15,.17,.15],c:'#d8418f'},
   dice:    {kind:'acc',    name:'Energy Dice',       cost:3.5, mkt:7,    lv:2,size:[.12,.12,.12],c:'#e8ae10'},
   binder:  {kind:'acc',    name:'Collector Binder',  cost:8,   mkt:14,   lv:3,size:[.24,.3,.07], c:'#12467f'},
   lbundle: {kind:'bundle', name:'Evolved 6-Pack',    cost:32,  mkt:56,   lv:3,size:[.24,.24,.1], c:'#2457b8',set:'legend',n:6},

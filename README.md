@@ -14,6 +14,7 @@ Progress saves on the device. Shop > Settings > Backup gives a code that moves a
 | cards.js, battle.js | Card faces, battle screen |
 | state.js | Save, money, stock, days, goals |
 | shop.js | 3D room, furniture, shoppers, pathfinding |
+| extras.js | Music, awards, mystery figures, challengers, two players on one phone, posters |
 | ui.js, main.js | Menus; controls, edit mode, frame loop |
 | art/*.webp | 256 px cells, 8 across and 4 down. c0 to c3 are creatures in list order, s0 is spells |
 | ppl/*.json | Shopper models as base64 GLB |
@@ -23,7 +24,7 @@ Progress saves on the device. Shop > Settings > Backup gives a code that moves a
 When you change a .js or .css file, bump the `?v=` number on its tag in index.html so phones load the new copy.
 
 ## Balance (simulated, two equally good players)
-- Starter decks win 43 to 56% against each other. Fire, Water and Grass beat each other in a circle, about 60/40 to 80/20.
+- Starter decks win 45 to 55% against each other. Fire, Water and Grass beat each other in a circle, about 60/40 to 80/20.
 - Power lines run from about 40% (Frost, Gust) to 63% (Volt, Shade) against the field.
 - Rivals beat the starters from about 30% (Benny) up to about 70% (The Curator). Going first wins 51%.
 

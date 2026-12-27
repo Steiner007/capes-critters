@@ -9,7 +9,7 @@ const DEFAULT_LAYOUT=()=>[
   {t:'case',x:3.4,z:-5.45,r:0},{t:'counter',x:4.6,z:3,r:2},{t:'table',x:-5,z:1.4,r:0},{t:'plant',x:7.4,z:-5.4,r:0}];
 function newGame(name,starter){
   const st=STARTERS.find(s=>s.id===starter);
-  S={v:14,name,money:CFG.startMoney,xp:0,level:1,rep:50,day:1,minute:CFG.dayStart,open:false,theme:'modern',own:['modern','comic'],style:null,
+  S={v:14,name,figs:{},figFree:2,awards:{},wall:[],money:CFG.startMoney,xp:0,level:1,rep:50,day:1,minute:CFG.dayStart,open:false,theme:'modern',own:['modern','comic'],style:null,
     layout:DEFAULT_LAYOUT(),stock:{rookie:6},boxes:[],prices:{},packs:{rookie:3},cards:{},decks:[{name:st.name,cards:st.cards.slice()}],deck:0,
     cse:[],up:{},decor:{},beaten:{},wins:0,losses:0,opened:0,sold:0,earned:0,sets:{},today:null,goals:[],hot:null,mute:false,shadows:true,tips:{},cup:null};
   st.cards.forEach(k=>S.cards[k]=(S.cards[k]||0)+1);

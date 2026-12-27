@@ -4,7 +4,7 @@ let R=null,scene,cam,room,furn,peopleG,boxG,sun;
 const P={x:-4.4,z:4.3,yaw:0,pitch:-.12,walk:null,want:null};      // the player. yaw 0 looks toward -z
 const EYE=1.62, GRID=.25;
 const X0=-8, Z0=-6, Z1=6; const X1=()=>S&&S.up.wing?14:8;
-const FOOT={shelf:[1.9,.6],counter:[2.6,.8],case:[2.0,.6],table:[1.3,1.0],...Object.fromEntries(Object.entries(DECOR).map(([k,d])=>[k,d.f]))};
+const FOOT={chal:[.5,.5],shelf:[1.9,.6],counter:[2.6,.8],case:[2.0,.6],table:[1.3,1.0],...Object.fromEntries(Object.entries(DECOR).map(([k,d])=>[k,d.f]))};
 const FRONT=[[0,1],[1,0],[0,-1],[-1,0]];
 const TEX={},MAT={};
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -64,7 +64,8 @@ function buildRoom(){
   const poster=(k,x,y,z,ry)=>{const c=card(k),t=canvasTex(320,448,(g,w,h)=>{const [a,b]=colors(c);g.fillStyle=a;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.22)';for(let i=0;i<18;i+=2){g.beginPath();g.moveTo(w/2,h*.52);g.arc(w/2,h*.52,500,i*Math.PI/9,(i+1)*Math.PI/9);g.fill()}drawArt(g,k,-6,54,332);g.fillStyle=b;g.fillRect(0,h-74,w,74);g.fillStyle='#fff';g.font='800 40px Outfit, sans-serif';g.textAlign='center';g.fillText(c.name,w/2,h-24,w-20);g.strokeStyle='#fff';g.lineWidth=12;g.strokeRect(6,6,w-12,h-12)});
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.6),new THREE.MeshLambertMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=ry;room.add(m)};
   const lead=curDeck().cards.filter(k=>!card(k).spell).sort((a,b)=>'CREL'.indexOf(card(b).rar)-'CREL'.indexOf(card(a).rar));const fav=[...new Set(lead)];
-  poster(fav[0]||'drakonix',X0+.04,1.75,-2.6,Math.PI/2);poster(fav[1]||'squoob',X0+.04,1.75,-.9,Math.PI/2);poster('voltdrakonix',x1-.04,1.75,-2.4,-Math.PI/2);poster('umbrawing',x1-.04,1.75,-.6,-Math.PI/2);
+  const pk=[...S.wall||[],...[fav[0]||'drakonix',fav[1]||'squoob','voltdrakonix','umbrawing'].filter(k=>!(S.wall||[]).includes(k))];
+  poster(pk[0],X0+.04,1.75,-2.6,Math.PI/2);poster(pk[1],X0+.04,1.75,-.9,Math.PI/2);poster(pk[2],x1-.04,1.75,-2.4,-Math.PI/2);poster(pk[3],x1-.04,1.75,-.6,-Math.PI/2);
 }
 /* ---------- products ---------- */
 function prodTex(p){return TEX[p]||(TEX[p]=canvasTex(192,256,(g,w,h)=>{const d=PRODUCTS[p],k=d.cover||(d.set&&PACKSETS[d.set].cover);
@@ -161,7 +162,7 @@ function spawn(){
   const src=(like.length?like:sh).slice().sort(()=>Math.random()-.5);for(let i=0;i<n&&i<src.length;i++)p.goals.push({t:'shelf',o:src[i]});
   if(S.cse.length&&Math.random()<.42)p.goals.push({t:'case',o:S.layout.find(o=>o.t==='case')});
   if(Math.random()<.24)p.goals.push({t:'table'});
-  p.G.scale.setScalar(p.sc);p.G.position.set(p.x,0,p.z);peopleG.add(p.G);PEOPLE.push(p);S.today.cust++;if(!p.goals.length){p.say='Nothing on the shelves?';p.sayT=3;lose(p,'Empty shelves')}
+  p.G.scale.setScalar(p.sc);p.G.position.set(p.x,0,p.z);peopleG.add(p.G);PEOPLE.push(p);S.today.cust++;if(!PEOPLE.some(q=>q.chal)&&S.day+S.wins>1&&Math.random()<.13&&!kid)makeChal(p);if(!p.goals.length){p.say='Nothing on the shelves?';p.sayT=3;lose(p,'Empty shelves')}
 }
 function lose(p,why){S.today.why[why]=(S.today.why[why]||0)+1}
 const speak=(p,t)=>{p.say=t;p.sayT=3};
@@ -169,6 +170,7 @@ function moveTo(p,x,z){p.path=findPath(p.x,p.z,x,z)||[[x,z]]}
 function nextGoal(p){
   const g=p.goals.shift();p.goal=g;
   if(!g){if(p.cart.length){p.st='line';p.wait=0;return}p.st='leave';moveTo(p,-5.15,Z1-.5);p.path.push([-5.15,Z1+2]);return}
+  if(g.t==='chal'){g.x=-2.2;g.z=3.4;p.st='goChal';moveTo(p,g.x,g.z);return}
   if(g.t==='table'){const ts=S.layout.filter(o=>o.t==='table');for(const o of ts)for(const s of [-1,1])if(!PEOPLE.some(q=>q.seat&&q.seat.o===o&&q.seat.s===s)){p.seat={o,s};const f=o.r%2?[0,-s]:[s,0];g.x=o.x+f[0]*.98;g.z=o.z+f[1]*.98;p.st='goTable';moveTo(p,g.x+f[0]*.2+(o.r%2?.7:0),g.z+f[1]*.2+(o.r%2?0:.7));p.path.push([g.x,g.z]);return}return nextGoal(p)}
   const [x,z]=frontOf(g.o,.85,(Math.random()-.5)*1.1);p.st='go';moveTo(p,x,z);
 }
@@ -200,6 +202,8 @@ function tickPeople(dt,closing){
     else if(p.st==='go'){p.st='browse';p.t=1.6+Math.random()*2;const f=FRONT[p.goal.o.r];p.yaw2=Math.atan2(-f[0],-f[1])}
     else if(p.st==='browse'){p.reach=true;p.t-=dt;if(p.t<=0){decide(p);p.st='think';p.t=.9}}
     else if(p.st==='think'){p.t-=dt;if(p.t<=0)nextGoal(p)}
+    else if(p.st==='goChal'){p.st='chal';p.t=45;p.yaw2=0;p.say='Who wants to battle?';p.sayT=6}
+    else if(p.st==='chal'){p.t-=dt;p.yaw2=Math.atan2(P.x-p.x,P.z-p.z);if(p.sayT<=0&&p.t>5&&Math.random()<dt*.25)speak(p,'Up for a battle?');if(p.t<=0||closing)nextGoal(p)}
     else if(p.st==='goTable'){p.st='play';p.sit=true;p.t=18+Math.random()*14;p.yaw2=p.seat.o.r%2?(p.seat.s>0?0:Math.PI):-p.seat.s*Math.PI/2;cash(CFG.tableFee);S.today.fees+=CFG.tableFee;speak(p,'Anyone up for a match?')}
     else if(p.st==='play'){p.t-=dt;if(Math.random()<dt*.05)speak(p,['I block!','Evolve!','Quick spell!','Good game!'][Math.random()*4|0]);if(p.t<=0||closing){p.sit=false;p.seat=null;nextGoal(p)}}
     else if(p.st==='leave'){peopleG.remove(p.G);if(p.el)p.el.remove();PEOPLE.splice(i,1);continue}
