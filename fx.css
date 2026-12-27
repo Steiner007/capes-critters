@@ -143,7 +143,7 @@ button.sell{background:linear-gradient(180deg,#45d98a,#22a85e);box-shadow:0 3px 
 @media (prefers-reduced-motion:reduce){.unit .art,.card.r-L,#battle:before,#opener:before,.pack,.pack .art,.deckb .art,#title .tcards .card,.unit.can,.hand button.can,.pull:before,#dock button.hot svg,.unit .hpb i.lo{animation:none!important}#battle.quake,#battle.quake2{animation:none}}
 /* foil: a thinner, brighter sweep so the art stays clear */
 .card.holo:after{background-image:linear-gradient(115deg,transparent 30%,rgba(255,90,180,.22) 40%,rgba(90,220,255,.28) 48%,rgba(190,255,120,.22) 56%,transparent 66%);animation-duration:3.2s}
-.card.gold:after{background-image:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%);animation-duration:3.2s}
+.card.gold:after{background-image:linear-gradient(115deg,transparent 45%,rgba(255,255,255,.32) 50%,transparent 55%);animation-duration:3.2s}
 .card.holo .win,.card.gold .win{box-shadow:inset 0 0 0 .18em rgba(255,255,255,.7),inset 0 0 1.4em rgba(255,255,255,.35)}
 /* box in your hands */
 #carry{position:absolute;bottom:calc(214px + var(--b));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--edge);border-radius:14px;padding:6px 6px 6px 8px;width:max-content;max-width:calc(100% - 20px);animation:toastIn .35s cubic-bezier(.2,1.4,.4,1);pointer-events:auto}
@@ -161,3 +161,33 @@ button.sell{background:linear-gradient(180deg,#45d98a,#22a85e);box-shadow:0 3px 
 .seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:3px}
 .seg button{min-height:38px;padding:6px 10px;font-size:14px;border-radius:9px;background:none}
 .seg button.on{background:var(--accent);color:#fff}
+/* edit bar */
+#editbar{gap:8px}
+#editbar p{font-size:15px;line-height:1.3}
+#editbar .nudge{display:flex;align-items:center;gap:4px}
+#editbar .nudge>span{display:flex;flex-direction:column;gap:4px}
+#editbar .nudge button{min-width:46px;min-height:40px;padding:4px 8px;font-size:16px;background:var(--panel2)}
+/* ---------- shiny top cards ---------- */
+.card.holo .win{background:repeating-conic-gradient(from 5deg at 50% 60%,#ffd9f1 0 9deg,#d9f1ff 9deg 18deg,#e6ffd9 18deg 27deg,#fff3d1 27deg 36deg)}
+.card.gold .win{background:repeating-conic-gradient(from 5deg at 50% 60%,#fff4c4 0 11deg,#f5d36c 11deg 22deg)}
+.card.r-E .win:before,.card.r-L .win:before,.card.holo .win:before,.card.gold .win:before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+  background-image:radial-gradient(circle,#fff 0 .14em,rgba(255,255,255,.5) .2em,transparent .45em),radial-gradient(circle,#fff 0 .1em,transparent .35em),radial-gradient(circle,#fff 0 .16em,rgba(255,255,255,.45) .24em,transparent .5em),radial-gradient(circle,#fff 0 .1em,transparent .32em),radial-gradient(circle,#fff 0 .12em,transparent .4em);
+  background-size:100% 100%;background-repeat:no-repeat;background-position:12% 18%,82% 24%,70% 78%,24% 70%,50% 10%;
+  background-size:1.4em 1.4em,1em 1em,1.6em 1.6em,1em 1em,1.2em 1.2em;animation:twinkle 2.2s ease-in-out infinite;mix-blend-mode:screen}
+.card.r-E .win:before{opacity:.75}
+@keyframes twinkle{0%,100%{opacity:.25;filter:blur(0)}50%{opacity:1}}
+.card.holo{animation:holoGlow 3s linear infinite}
+@keyframes holoGlow{0%,100%{box-shadow:0 .5em 1.4em rgba(0,0,0,.35),0 0 1.3em rgba(255,90,180,.7)}33%{box-shadow:0 .5em 1.4em rgba(0,0,0,.35),0 0 1.3em rgba(90,220,255,.7)}66%{box-shadow:0 .5em 1.4em rgba(0,0,0,.35),0 0 1.3em rgba(170,255,110,.7)}}
+.card.gold{animation:goldGlow 2.2s ease-in-out infinite}
+@keyframes goldGlow{0%,100%{box-shadow:0 .5em 1.4em rgba(0,0,0,.35),0 0 1em rgba(255,214,90,.6)}50%{box-shadow:0 .5em 1.4em rgba(0,0,0,.35),0 0 2.4em rgba(255,226,120,1)}}
+.card.holo .nm,.card.gold .nm{background:linear-gradient(90deg,currentColor 0 40%,#fff 50%,currentColor 60%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:nameShine 3.5s linear infinite}
+.card.holo .nm{-webkit-text-fill-color:transparent;color:#fff}
+.card.gold .nm{-webkit-text-fill-color:transparent;color:#3a2400}
+@keyframes nameShine{from{background-position:100% 0}to{background-position:-100% 0}}
+/* keep big grids light on the phone: no moving glow on small cards */
+.slot .card,.hand .card,.tcards .card.holo,.unit{animation-play-state:running}
+.slot .card,.hand .card{animation:none!important}
+.slot .card .win:before,.hand .card .win:before{animation:none}
+.slot .card.holo .nm,.slot .card.gold .nm,.hand .card .nm{animation:none;-webkit-text-fill-color:currentColor;background:none}
+/* battle: rare creatures shimmer on the field too */
+.unit.r-E:after,.unit.r-L:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);background-size:250% 100%;animation:foil 3.4s linear infinite}

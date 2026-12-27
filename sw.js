@@ -1,5 +1,5 @@
 /* Network first, so updates show up right away; the cache only fills in when offline. */
-const C='capes-v6';
+const C='capes-v7';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

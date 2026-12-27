@@ -19,6 +19,7 @@ Progress saves on the device. Shop > Settings > Backup gives a code that moves a
 | extras.js | Music, awards, mystery figures, challengers, two players on one phone, posters |
 | ui.js, main.js | Menus; controls, edit mode, frame loop |
 | carry.js | Carrying delivery boxes: pick up, fill shelf rows, put down, send to the back room, walk marker |
+| edit.js | Store editing: floor grid, smart snapping to walls and other pieces, guides, fit outline, nudge arrows, top view |
 | fx.js, fx.css | Polish layer: attack orbs, sparks, screen shake, callouts, card tilt and shine, pack reveal rays and confetti |
 | art/*.webp | 256 px cells, 8 across and 4 down. c0 to c3 are creatures in list order, s0 is spells |
 | ppl/*.json | Shopper models as base64 GLB |
