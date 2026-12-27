@@ -22,7 +22,13 @@ function initWorld(){
   for(const n of ['room','furn','people','box']){const g=new THREE.Group();scene.add(g);if(n==='room')room=g;if(n==='furn')furn=g;if(n==='people')peopleG=g;if(n==='box')boxG=g}
   addEventListener('resize',resize);resize();
 }
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:62;cam.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;applyZoom()}
+/* zoom 0 = close first-person view, 1 = widest. Portrait phones get a wider lens and the camera eases back behind you. */
+const zoomV=()=>S&&S.zoom!=null?S.zoom:.6;
+function camLens(){const z=zoomV(),port=innerWidth<innerHeight;return port?{fov:74+26*z,back:1.25*z,up:.3*z}:{fov:62+18*z,back:1.1*z,up:.2*z}}
+function applyZoom(){if(!cam)return;cam.fov=camLens().fov;cam.updateProjectionMatrix()}
+function camPlace(){const L=camLens(),sx=Math.sin(P.yaw),cz=Math.cos(P.yaw),rs=rects(.3),inside=(x,z)=>rs.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]);let bk=L.back;while(bk>0&&inside(P.x+sx*bk,P.z+cz*bk))bk=Math.max(0,bk-.2);let x=P.x+sx*bk,z=P.z+cz*bk;
+  x=Math.max(X0+.25,Math.min(X1()-.25,x));z=Math.max(Z0+.25,Math.min(Z1-.25,z));cam.position.set(x,EYE+L.up,z);cam.rotation.set(P.pitch-.06*zoomV(),P.yaw,0)}
 const box=(w,h,d,m,x,y,z,o)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x||0,y||0,z||0);b.castShadow=!(o&&o.ns);b.receiveShadow=true;return b};
 const cyl=(a,b,h,m,x,y,z,n)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,n||18),m);c.position.set(x||0,y||0,z||0);c.castShadow=c.receiveShadow=true;return c};
 /* look = theme plus the player's own colours */

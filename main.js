@@ -14,7 +14,7 @@ function showTitle(s){
 }
 function clearShop(){while(PEOPLE.length){const p=PEOPLE.pop();peopleG.remove(p.G);p.el&&p.el.remove()}try{localStorage.removeItem(SAVE_KEY)}catch(e){}S=null}
 function enter(fresh){
-  patchSave(S);sfx('good');music('shop');S.cse.forEach(c=>c.held=false);$('#title').hidden=true;$('#hud').hidden=false;buildRoom();buildFurniture();buildBoxes();buildFigShelf();applyShadows();Object.assign(P,{x:-4.2,z:4,yaw:-.2,pitch:innerWidth<innerHeight?-.3:-.12,walk:null});running=true;updateHUD();
+  patchSave(S);sfx('good');music('shop');S.cse.forEach(c=>c.held=false);$('#title').hidden=true;$('#hud').hidden=false;buildRoom();buildFurniture();buildBoxes();buildFigShelf();applyShadows();applyZoom();Object.assign(P,{x:-4.2,z:4,yaw:-.2,pitch:innerWidth<innerHeight?-.3:-.12,walk:null});running=true;updateHUD();
   if(fresh)sheet('Welcome to your shop',`<p>Your shelves have a little stock and you have 3 free packs.</p><p><b>Tap anything</b> to walk over and use it. Put your thumb anywhere on the left side to walk, and drag on the right side to look around.</p><p><b>To make money:</b> flip the sign to Open and ring people up at the counter. Order stock, then carry each box from the door to a shelf and tap the shelf to fill it.</p><p><b>To play cards:</b> open your packs, tune your deck, then battle a rival at the table.</p>`+goBar('<button class="go" data-act="close">Let\'s go</button>'),{short:1});
 }
 /* ---------- HUD ---------- */
@@ -39,15 +39,18 @@ function tapWorld(x,y){
   if(f){P.walk=findPath(P.x,P.z,f.point.x,f.point.z);P.want=null;if(P.walk&&P.walk.length)markWalk(f.point.x,f.point.z)}
 }
 /* ---------- controls ---------- */
-const keys={},ptr=new Map();let stick=null,SX=0,SY=0;
+const keys={},ptr=new Map();let stick=null,SX=0,SY=0,PINCH=null;
+function setZoom(z){if(!S)return;S.zoom=Math.max(0,Math.min(1,+z.toFixed(3)));applyZoom()}
 function setupInput(){
   const w=$('#world'),st=$('#stick');
   const knob=st.firstElementChild,home=()=>{st.classList.remove('live');st.style.left='';st.style.top='';st.style.bottom='';knob.style.transform=''};
   const thumbZone=e=>!EDIT&&e.pointerType!=='mouse'&&stick==null&&e.clientX<innerWidth*.5&&e.clientY>innerHeight*.2&&e.clientY<innerHeight-70;
   w.addEventListener('pointerdown',e=>{try{w.setPointerCapture(e.pointerId)}catch(_){}const p={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);if(EDIT)return editDown(e);
     if(thumbZone(e)){p.stick=true;stick=e.pointerId;st.classList.add('live');st.style.left=(e.clientX-56)+'px';st.style.top=(e.clientY-56)+'px';st.style.bottom='auto'}});
-  w.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(EDIT)return editMove(e,dx,dy);if(Math.hypot(p.x-p.x0,p.y-p.y0)>7)p.drag=true;if(p.stick){let x=(p.x-p.x0)/48,y=(p.y-p.y0)/48;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}if(m<.12){x=y=0}SX=x;SY=y;knob.style.transform=`translate(${x*34}px,${y*34}px)`;if(p.drag)P.walk=null;return}if(p.drag){P.yaw+=dx*.0052;P.pitch=Math.max(-1.1,Math.min(.7,P.pitch+dy*.0042))}});
-  const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if(!p)return;if(EDIT)return editUp();if(p.stick){stick=null;SX=SY=0;home()}if(!p.drag&&e.type==='pointerup'&&performance.now()-p.t<450)tapWorld(e.clientX,e.clientY)};
+  w.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(EDIT)return editMove(e,dx,dy);if(Math.hypot(p.x-p.x0,p.y-p.y0)>7)p.drag=true;
+    {const two=[...ptr.values()].filter(q=>!q.stick);if(!p.stick&&two.length>=2){const dd=Math.hypot(two[0].x-two[1].x,two[0].y-two[1].y);if(PINCH==null)PINCH=dd;setZoom(zoomV()-(dd-PINCH)/360);PINCH=dd;two.forEach(q=>q.drag=true);return}}if(p.stick){let x=(p.x-p.x0)/48,y=(p.y-p.y0)/48;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}if(m<.12){x=y=0}SX=x;SY=y;knob.style.transform=`translate(${x*34}px,${y*34}px)`;if(p.drag)P.walk=null;return}if(p.drag){P.yaw+=dx*.0052;P.pitch=Math.max(-1.1,Math.min(.7,P.pitch+dy*.0042))}});
+  const up=e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);if([...ptr.values()].filter(q=>!q.stick).length<2)PINCH=null;if(!p)return;if(EDIT)return editUp();if(p.stick){stick=null;SX=SY=0;home()}if(!p.drag&&e.type==='pointerup'&&performance.now()-p.t<450)tapWorld(e.clientX,e.clientY)};
+  w.addEventListener('wheel',e=>{if(EDIT)return;e.preventDefault();setZoom(zoomV()+e.deltaY/900)},{passive:false});
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
   const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/44,y=(e.clientY-r.top-r.height/2)/44;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}SX=x;SY=y;st.firstElementChild.style.transform=`translate(${x*34}px,${y*34}px)`;P.walk=null};
   st.style.pointerEvents='auto';st.style.touchAction='none';st.addEventListener('pointerdown',e=>{try{st.setPointerCapture(e.pointerId)}catch(_){}stick=e.pointerId;sm(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick)sm(e)});
@@ -101,7 +104,7 @@ function frame(t){
   if(B||OP||!$('#title').hidden)return;
   if(!paused()){movePlayer(dt);tick(dt);if(!S)return;findNear()}else if(CO)tick(dt);
   if(EDIT){const e=EDIT;cam.position.set(e.cx+Math.sin(e.yaw)*e.dist*.62,e.dist*.78,e.cz+Math.cos(e.yaw)*e.dist*.62);cam.lookAt(e.cx,0,e.cz)}
-  else{cam.position.set(P.x,EYE,P.z);cam.rotation.set(P.pitch,P.yaw,0)}
+  else camPlace();
   R.render(scene,cam);if(!EDIT)drawBubbles();
   tHud+=dt;tSave+=dt;if(tHud>.3){tHud=0;if(running){updateHUD();if(!paused())checkAwards()}}if(tSave>25&&!paused()){tSave=0;save()}
 }

@@ -158,3 +158,6 @@ button.sell{background:linear-gradient(180deg,#45d98a,#22a85e);box-shadow:0 3px 
 #stick i{transition:transform .08s}
 
 @media(max-height:500px){#carry{bottom:auto;top:calc(108px + var(--t));left:auto;right:calc(10px + var(--r));transform:none}}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:6px 10px;font-size:14px;border-radius:9px;background:none}
+.seg button.on{background:var(--accent);color:#fff}
